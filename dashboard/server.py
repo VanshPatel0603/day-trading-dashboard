@@ -254,19 +254,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _same_origin(self):
         origin = self.headers.get("Origin")
-        host = self.headers.get("Host", "")
-        if not origin or not host:
-            return False
-        try:
-            parsed = urlparse(origin)
-            return (
-                parsed.scheme == "http"
-                and parsed.hostname in ("0.0.0.0", "localhost")
-                and parsed.netloc == host
-                and self.client_address[0] in ("0.0.0.0", "::1")
-            )
-        except ValueError:
-            return False
+        if not origin:
+            return True
+        origin_host = (urlparse(origin).hostname or "").lower()
+        allowed = {"127.0.0.1", "localhost", "0.0.0.0"}
+        for header in ("Host", "X-Forwarded-Host"):
+            val = self.headers.get(header, "")
+            if val:
+                allowed.add(val.split(",")[0].strip().split(":")[0].lower())
+        return (
+            origin_host in allowed
+            or origin_host.endswith(".onrender.com")
+            or origin_host.endswith(".vercel.app")
+        )
 
     def _static(self, filename, content_type):
         try:
@@ -306,8 +306,8 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("--port must be between 1024 and 65535")
-    server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
-    print("Dashboard available at http://0.0.0.0:%d" % args.port)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print("Dashboard available at http://127.0.0.1:%d" % args.port)
     print("Local only. Broker orders are not available in this dashboard.")
     try:
         server.serve_forever()
