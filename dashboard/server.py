@@ -261,9 +261,9 @@ class Handler(BaseHTTPRequestHandler):
             parsed = urlparse(origin)
             return (
                 parsed.scheme == "http"
-                and parsed.hostname in ("127.0.0.1", "localhost")
+                and parsed.hostname in ("0.0.0.0", "localhost")
                 and parsed.netloc == host
-                and self.client_address[0] in ("127.0.0.1", "::1")
+                and self.client_address[0] in ("0.0.0.0", "::1")
             )
         except ValueError:
             return False
@@ -306,8 +306,8 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("--port must be between 1024 and 65535")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print("Dashboard available at http://127.0.0.1:%d" % args.port)
+    server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
+    print("Dashboard available at http://0.0.0.0:%d" % args.port)
     print("Local only. Broker orders are not available in this dashboard.")
     try:
         server.serve_forever()
