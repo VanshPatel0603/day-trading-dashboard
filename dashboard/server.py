@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -97,6 +98,21 @@ def build_command(payload):
 
     script, *arguments = args
     return [sys.executable, str(ROOT / script), *arguments]
+
+def _load_env_config():
+    raw = os.environ.get("TRADER_CONFIG_JSON", "").strip()
+    if not raw:
+        return
+    config_path = TRADER_DIR / "config.json"
+    if config_path.is_file():
+        return
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"Warning: invalid TRADER_CONFIG_JSON: {exc}", flush=True)
+        return
+    TRADER_DIR.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf-8")
 
 
 def read_state():
@@ -311,6 +327,7 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("--port must be between 1024 and 65535")
+    _load_env_config()    
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     print("Dashboard available at http://127.0.0.1:%d" % args.port)
     print("Local only. Broker orders are not available in this dashboard.")
